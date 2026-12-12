@@ -1,0 +1,10 @@
+{
+	"name": "fluxermod",
+	"version": "0.0.1",
+	"private": true,
+	"type": "commonjs",
+	"main": "src/patcher.cjs",
+	"scripts": {
+		"test": "node --test test/base.test.mjs"
+	}
+}
