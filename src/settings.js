@@ -17,6 +17,13 @@
     (value) => typeof value?.createElement === 'function' && typeof value?.useState === 'function',
   ));
 
+  let fluxerSwitch;
+  const getSwitch = () =>
+  (fluxerSwitch ??= venxer.webpack.findExport(
+    (source) => source.includes('-switch-label'),
+    (value) => value?.$$typeof,
+  ) ?? null);
+
   const Icon = ({ className, size = 20 }) => {
     const h = getReact().createElement;
     return h('svg', { className, width: size, height: size, viewBox: '0 0 256 256', fill: 'currentColor' }, h('path', { d: iconPath }));
@@ -26,8 +33,14 @@
     const { createElement: h, useEffect, useState } = getReact();
     const [, rerender] = useState(0);
     useEffect(() => venxer.on('plugins-changed', () => rerender((count) => count + 1)), []);
-    const rows = [...venxer.plugins.values()].map((plugin) =>
-      h(
+    const Switch = getSwitch();
+    const rows = [...venxer.plugins.values()].map((plugin) => {
+      const toggle = (value) => venxer.setEnabled(plugin.name, value);
+      const value = venxer.isEnabled(plugin.name);
+      if (Switch) {
+        return h('div', { key: plugin.name, style: { padding: '12px 0', borderBottom: rowStyle.borderBottom } }, h(Switch, { label: plugin.name, description: plugin.description, value, onChange: toggle }));
+      }
+      return h(
         'label',
         { key: plugin.name, style: rowStyle },
         h(
@@ -36,14 +49,9 @@
           h('div', { style: { fontWeight: 600 } }, plugin.name),
           plugin.description && h('div', { style: { opacity: 0.7, fontSize: '0.9em' } }, plugin.description),
         ),
-        h('input', {
-          type: 'checkbox',
-          'aria-label': plugin.name,
-          checked: venxer.isEnabled(plugin.name),
-          onChange: (event) => venxer.setEnabled(plugin.name, event.target.checked),
-        }),
-      ),
-    );
+        h('input', { type: 'checkbox', 'aria-label': plugin.name, checked: value, onChange: (event) => toggle(event.target.checked) }),
+      );
+    });
     return h('div', null, rows.length > 0 ? rows : h('div', { style: { opacity: 0.7 } }, 'No plugins installed. Add them to the plugins folder and restart Fluxer.'));
   };
 
