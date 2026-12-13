@@ -6,7 +6,7 @@ if (location.protocol === 'fluxer-app:') {
 
 	for (const file of ['renderer.js', 'settings.js']) run(fs.readFileSync(path.join(__dirname, file), 'utf8'), file);
 	const dir = ipcRenderer.sendSync('venxer:plugins-dir');
-	for (const file of fs.readdirSync(dir).filter((name) => name.endsWith('.js')).sort()) {
+	for (const file of (fs.existsSync(dir) ? fs.readdirSync(dir) : []).filter((name) => name.endsWith('.js')).sort()) {
 		run(fs.readFileSync(path.join(dir, file), 'utf8'), file);
 	}
 }

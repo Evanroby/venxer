@@ -21,7 +21,11 @@ app.name = pkg.productName ?? pkg.name;
 app.setVersion?.(pkg.version);
 app.setPath('userData', path.join(app.getPath('appData'), app.name));
 const pluginsDir = path.join(app.getPath('appData'), 'venxer', 'plugins');
-fs.mkdirSync(pluginsDir, { recursive: true });
+try {
+	fs.mkdirSync(pluginsDir, { recursive: true });
+} catch (error) {
+	log('plugins dir unusable', pluginsDir, error.message);
+}
 ipcMain.on('venxer:plugins-dir', (event) => {
 	event.returnValue = pluginsDir;
 });
