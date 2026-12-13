@@ -4,7 +4,7 @@ const { pathToFileURL } = require('node:url');
 const { app, ipcMain, protocol } = require('electron');
 const { loadPatches, wrapHandler } = require('./sourcePatcher.cjs');
 
-const logFile = path.join(__dirname, 'fluxermod.log');
+const logFile = path.join(__dirname, 'venxer.log');
 const log = (...parts) => fs.appendFileSync(logFile, `${new Date().toISOString()} ${parts.join(' ')}\n`);
 
 process.on('uncaughtExceptionMonitor', (error) => log('uncaughtException', error?.stack ?? error));
@@ -20,13 +20,13 @@ app.setAppPath(asar);
 app.name = pkg.productName ?? pkg.name;
 app.setVersion?.(pkg.version);
 app.setPath('userData', path.join(app.getPath('appData'), app.name));
-const pluginsDir = path.join(app.getPath('appData'), 'fluxermod', 'plugins');
+const pluginsDir = path.join(app.getPath('appData'), 'venxer', 'plugins');
 fs.mkdirSync(pluginsDir, { recursive: true });
-ipcMain.on('fluxermod:plugins-dir', (event) => {
+ipcMain.on('venxer:plugins-dir', (event) => {
 	event.returnValue = pluginsDir;
 });
 
-const patches = loadPatches(pluginsDir, log);
+const patches = [...require('./corePatches.cjs'), ...loadPatches(pluginsDir, log)];
 log('patches loaded', patches.map((patch) => patch.name).join(',') || '-');
 const handle = protocol.handle.bind(protocol);
 const wrappedHandle = (scheme, handler) => handle(scheme, scheme === 'fluxer-app' ? wrapHandler(handler, patches, log) : handler);

@@ -25,7 +25,7 @@ export function install(resources, { dev = false } = {}) {
 	mkdirSync(app);
 	if (dev) symlinkSync(source, path.join(app, 'src'), 'junction');
 	else cpSync(source, path.join(app, 'src'), { recursive: true });
-	writeFileSync(path.join(app, 'package.json'), JSON.stringify({ name: 'fluxermod', main: 'src/patcher.cjs' }));
+	writeFileSync(path.join(app, 'package.json'), JSON.stringify({ name: 'venxer', main: 'src/patcher.cjs' }));
 }
 
 export function uninstall(resources) {

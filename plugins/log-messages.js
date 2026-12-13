@@ -1,8 +1,12 @@
-fluxermod.definePlugin({
+venxer.definePlugin({
   name: 'log-messages',
+  description: 'Logs every incoming message to the console.',
   start() {
-    fluxermod.on('message', ({ message }) => {
+    this.off = venxer.on('message', ({ message }) => {
       if (message?.author) console.log('[log-messages]', message.author.username, message.content);
     });
+  },
+  stop() {
+    this.off();
   },
 });

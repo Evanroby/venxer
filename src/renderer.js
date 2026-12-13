@@ -1,10 +1,27 @@
 (() => {
 	const registry = new Map();
 	const listeners = new Map();
+	const styles = new Map();
+	const storageKey = 'venxer:disabled';
 
-	const mount = (style) => {
-		if (document.documentElement) document.documentElement.append(style);
-		else document.addEventListener('DOMContentLoaded', () => document.documentElement.append(style), { once: true });
+	const readDisabled = () => {
+		try {
+			return new Set(JSON.parse(localStorage.getItem(storageKey) ?? '[]'));
+		} catch {
+			return new Set();
+		}
+	};
+	const disabled = readDisabled();
+	const saveDisabled = () => {
+		try {
+			localStorage.setItem(storageKey, JSON.stringify([...disabled]));
+		} catch { }
+	};
+
+	const mount = (name, style) => {
+		const append = () => styles.get(name) === style && document.documentElement.append(style);
+		if (document.documentElement) append();
+		else document.addEventListener('DOMContentLoaded', append, { once: true });
 	};
 
 	let wreq;
@@ -13,7 +30,7 @@
 		const key = Object.keys(window).find((name) => /^(webpack|rspack)Chunk/.test(name));
 		if (key) {
 			window[key].push([
-				[Symbol('fluxermod')],
+				[Symbol('venxer')],
 				{},
 				(require) => {
 					wreq = require;
@@ -34,18 +51,24 @@
 			const require = getRequire();
 			return webpack.ids(pattern).map((id) => require(id));
 		},
-		findByProps(...props) {
+		findExport(matches, accept) {
 			const require = getRequire();
-			for (const id of webpack.ids((source) => props.every((prop) => source.includes(prop)))) {
+			for (const id of webpack.ids(matches)) {
 				let exports;
 				try {
 					exports = require(id);
 				} catch {
 					continue;
 				}
-				const found = [exports, ...Object.values(exports)].find((value) => props.every((prop) => typeof value?.[prop] === 'function'));
+				const found = [exports, ...Object.values(exports)].find(accept);
 				if (found) return found;
 			}
+		},
+		findByProps(...props) {
+			return webpack.findExport(
+				(source) => props.every((prop) => source.includes(prop)),
+				(value) => props.every((prop) => typeof value?.[prop] === 'function'),
+			);
 		},
 		waitFor(...props) {
 			return new Promise((resolve, reject) => {
@@ -53,7 +76,7 @@
 				const poll = () => {
 					const found = webpack.findByProps(...props);
 					if (found) resolve(found);
-					else if (Date.now() > deadline) reject(new Error(`fluxermod: ${props.join(', ')} not found after 30s`));
+					else if (Date.now() > deadline) reject(new Error(`venxer: ${props.join(', ')} not found after 30s`));
 					else setTimeout(poll, 250);
 				};
 				poll();
@@ -74,7 +97,32 @@
 		return () => define(original);
 	};
 
-	const fluxermod = {
+	const activate = (plugin) => {
+		try {
+			plugin.start?.();
+		} catch (error) {
+			console.error(`[venxer] ${plugin.name} failed to start`, error);
+		}
+		if (plugin.css) {
+			const style = document.createElement('style');
+			style.dataset.venxer = plugin.name;
+			style.textContent = plugin.css;
+			styles.set(plugin.name, style);
+			mount(plugin.name, style);
+		}
+	};
+
+	const deactivate = (plugin) => {
+		try {
+			plugin.stop?.();
+		} catch (error) {
+			console.error(`[venxer] ${plugin.name} failed to stop`, error);
+		}
+		styles.get(plugin.name)?.remove();
+		styles.delete(plugin.name);
+	};
+
+	const venxer = {
 		plugins: registry,
 		webpack,
 		patch,
@@ -88,24 +136,30 @@
 				try {
 					listener(payload);
 				} catch (error) {
-					console.error(`[fluxermod] ${event} listener failed`, error);
+					console.error(`[venxer] ${event} listener failed`, error);
 				}
 			}
+		},
+		isEnabled: (name) => !disabled.has(name),
+		setEnabled(name, enabled) {
+			const plugin = registry.get(name);
+			if (!plugin || enabled === !disabled.has(name)) return;
+			if (enabled) disabled.delete(name);
+			else disabled.add(name);
+			saveDisabled();
+			if (enabled) activate(plugin);
+			else deactivate(plugin);
+			venxer.emit('plugins-changed');
 		},
 		definePlugin(plugin) {
 			if (!plugin?.name) throw new Error('plugin needs a name');
 			if (registry.has(plugin.name)) throw new Error(`duplicate plugin ${plugin.name}`);
 			registry.set(plugin.name, plugin);
-			plugin.start?.();
-			if (plugin.css) {
-				const style = document.createElement('style');
-				style.dataset.fluxermod = plugin.name;
-				style.textContent = plugin.css;
-				mount(style);
-			}
+			if (!disabled.has(plugin.name)) activate(plugin);
+			venxer.emit('plugins-changed');
 		},
 	};
 
-	if (typeof window !== 'undefined') window.fluxermod = fluxermod;
-	if (typeof module !== 'undefined') module.exports = fluxermod;
+	if (typeof window !== 'undefined') window.venxer = venxer;
+	if (typeof module !== 'undefined') module.exports = venxer;
 })();

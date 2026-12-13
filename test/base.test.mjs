@@ -25,7 +25,7 @@ test('plugin start runs once', () => {
 });
 
 test('install and uninstall round trip', () => {
-	const resources = mkdtempSync(path.join(os.tmpdir(), 'fluxermod-'));
+	const resources = mkdtempSync(path.join(os.tmpdir(), 'venxer-'));
 	writeFileSync(path.join(resources, 'app.asar'), 'x');
 	install(resources);
 	assert.ok(existsSync(path.join(resources, '_app.asar')));
@@ -44,7 +44,7 @@ test('shipped scripts parse', () => {
 });
 
 test('install replaces a stale backup left by a failed uninstall', () => {
-	const resources = mkdtempSync(path.join(os.tmpdir(), 'fluxermod-'));
+	const resources = mkdtempSync(path.join(os.tmpdir(), 'venxer-'));
 	writeFileSync(path.join(resources, 'app.asar'), 'new');
 	writeFileSync(path.join(resources, '_app.asar'), 'stale');
 	install(resources);
