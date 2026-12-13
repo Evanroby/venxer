@@ -1,7 +1,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { app, ipcMain } = require('electron');
+const { app, ipcMain, protocol } = require('electron');
+const { loadPatches, wrapHandler } = require('./sourcePatcher.cjs');
 
 const logFile = path.join(__dirname, 'fluxermod.log');
 const log = (...parts) => fs.appendFileSync(logFile, `${new Date().toISOString()} ${parts.join(' ')}\n`);
@@ -24,6 +25,13 @@ fs.mkdirSync(pluginsDir, { recursive: true });
 ipcMain.on('fluxermod:plugins-dir', (event) => {
 	event.returnValue = pluginsDir;
 });
+
+const patches = loadPatches(pluginsDir, log);
+log('patches loaded', patches.map((patch) => patch.name).join(',') || '-');
+const handle = protocol.handle.bind(protocol);
+const wrappedHandle = (scheme, handler) => handle(scheme, scheme === 'fluxer-app' ? wrapHandler(handler, patches, log) : handler);
+protocol.handle = wrappedHandle;
+log('protocol.handle wrapped', protocol.handle === wrappedHandle);
 app.on('session-created', (session) => {
 	log('session-created');
 	session.registerPreloadScript({ type: 'frame', filePath: preload });

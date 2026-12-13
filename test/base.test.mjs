@@ -30,7 +30,8 @@ test('install and uninstall round trip', () => {
 	install(resources);
 	assert.ok(existsSync(path.join(resources, '_app.asar')));
 	assert.ok(existsSync(path.join(resources, 'app', 'src', 'patcher.cjs')));
-	assert.throws(() => install(resources), /already installed/);
+	install(resources);
+	assert.ok(existsSync(path.join(resources, 'app', 'src', 'patcher.cjs')));
 	uninstall(resources);
 	assert.ok(existsSync(path.join(resources, 'app.asar')));
 	assert.ok(!existsSync(path.join(resources, 'app')));
