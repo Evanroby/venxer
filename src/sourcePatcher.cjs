@@ -11,7 +11,7 @@ function applyPatches(source, patches) {
 		(next === result ? failed : applied).push(patch.name);
 		result = next;
 	}
-	return {source: result, applied, failed};
+	return { source: result, applied, failed };
 }
 
 function isValidPatch(patch) {
@@ -34,7 +34,7 @@ function loadPatches(dir, log) {
 					const valid = isValidPatch(patch);
 					if (!valid) log('invalid patch', file, index);
 					return valid;
-				}).map((patch) => ({...patch, name: patch.name ?? file}));
+				}).map((patch) => ({ ...patch, name: patch.name ?? file }));
 			} catch (error) {
 				log('patch file failed', file, error?.stack ?? error);
 				return [];
@@ -48,12 +48,12 @@ function wrapHandler(handler, patches, log) {
 		const response = await handler(request);
 		const type = response.headers.get('content-type') ?? '';
 		if (request.method !== 'GET' || !response.ok || !/javascript/.test(type) || patches.length === 0) return response;
-		const {source, applied, failed} = applyPatches(await response.text(), patches);
+		const { source, applied, failed } = applyPatches(await response.text(), patches);
 		if (applied.length || failed.length) log('patched', request.url, 'applied', applied.join(',') || '-', 'failed', failed.join(',') || '-');
 		const headers = new Headers(response.headers);
 		headers.set('Content-Length', String(Buffer.byteLength(source)));
-		return new Response(source, {status: response.status, statusText: response.statusText, headers});
+		return new Response(source, { status: response.status, statusText: response.statusText, headers });
 	};
 }
 
-module.exports = {applyPatches, loadPatches, wrapHandler};
+module.exports = { applyPatches, loadPatches, wrapHandler };

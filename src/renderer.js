@@ -15,13 +15,13 @@
 	const saveDisabled = () => {
 		try {
 			localStorage.setItem(storageKey, JSON.stringify([...disabled]));
-		} catch {}
+		} catch { }
 	};
 
 	const mount = (name, style) => {
 		const append = () => styles.get(name) === style && document.documentElement.append(style);
 		if (document.documentElement) append();
-		else document.addEventListener('DOMContentLoaded', append, {once: true});
+		else document.addEventListener('DOMContentLoaded', append, { once: true });
 	};
 
 	let wreq;
@@ -84,10 +84,10 @@
 		},
 	};
 
-	const patch = (target, method, {before, after} = {}) => {
+	const patch = (target, method, { before, after } = {}) => {
 		const original = target[method];
 		if (typeof original !== 'function') throw new Error(`${method} is not a function`);
-		const define = (value) => Object.defineProperty(target, method, {configurable: true, writable: true, value});
+		const define = (value) => Object.defineProperty(target, method, { configurable: true, writable: true, value });
 		define(function (...args) {
 			before?.call(this, args);
 			const result = original.apply(this, args);
