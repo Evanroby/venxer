@@ -7,12 +7,14 @@ Not affiliated with Fluxer. Plugins run with full access to your Fluxer session,
 ## Install
 
 1. Download `Venxer-Setup.exe` from the [releases](../../releases). Windows SmartScreen may warn because the exe is unsigned: More info, Run anyway.
-2. Run it and choose Install. It closes Fluxer for you.
+2. Run it. A window opens, click Install. It closes Fluxer for you.
 3. Start Fluxer. Plugins are listed in Settings, in the Venxer tab.
 
-Fluxer updates replace its files and remove Venxer. Run the setup again and choose Repair.
+Fluxer updates replace its files and remove Venxer. Run the setup again and click Install.
 
-To remove Venxer, run the setup and choose Uninstall. Fluxer is restored exactly as it was.
+If Fluxer is not in the usual place, click Browse in the window and pick its `resources` folder.
+
+To remove Venxer, run the setup and click Uninstall. Fluxer is restored exactly as it was.
 
 ## Plugins
 
@@ -49,7 +51,9 @@ npm test
 node install.cjs install "%LOCALAPPDATA%\fluxer_desktop\current\resources" --dev
 ```
 
-`--dev` links Fluxer to the repo's `src` so edits apply on the next Fluxer start. `npm run build` produces `dist/Venxer-Setup`, and pushing a `v*` tag builds and publishes the Windows exe through GitHub Actions.
+`--dev` links Fluxer to the repo's `src` so edits apply on the next Fluxer start.
+
+`npm run build` produces `dist/Venxer-Setup.exe`. It is a small native Windows app written in C# (`setup/Setup.cs`) and compiled with the .NET Framework compiler that ships with Windows, so it needs no Node, no PowerShell and opens no terminal. `src/` and the default plugins are embedded in the exe. For scripting, `Venxer-Setup.exe --cli <install|repair|uninstall> <resources folder>` runs without a window. Pushing a `v*` tag builds and publishes the exe through GitHub Actions.
 
 ## License
 

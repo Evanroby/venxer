@@ -7,9 +7,5 @@
 	"scripts": {
 		"test": "node --test test/base.test.mjs",
 		"build": "node scripts/build-installer.cjs"
-	},
-	"devDependencies": {
-		"esbuild": "^0.28.2",
-		"postject": "^1.0.0-alpha.6"
 	}
 }

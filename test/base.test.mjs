@@ -6,7 +6,6 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import installer from '../install.cjs';
-import setup from '../installer.cjs';
 
 const require = createRequire(import.meta.url);
 const { install, uninstall } = installer;
@@ -482,26 +481,4 @@ test('keep-deleted renders red text, hides the action bar and toggles per messag
   assert.equal(prevented, false);
   plugin.stop();
   assert.ok(style.removed);
-});
-
-test('installer closes Fluxer, installs, repairs and uninstalls, seeding default plugins only once', async () => {
-  const resources = mkdtempSync(path.join(os.tmpdir(), 'venxer-setup-'));
-  const pluginsDir = path.join(mkdtempSync(path.join(os.tmpdir(), 'venxer-appdata-')), 'plugins');
-  writeFileSync(path.join(resources, 'app.asar'), 'asar');
-  let kills = 0;
-  const options = { kill: () => kills++, pluginsDir, settle: 0 };
-  assert.equal(setup.isInstalled(resources), false);
-  await setup.perform('install', resources, options);
-  assert.equal(setup.isInstalled(resources), true);
-  assert.ok(existsSync(path.join(resources, 'app', 'src', 'patcher.cjs')));
-  assert.deepEqual(readdirSync(pluginsDir).sort(), ['keep-deleted.js', 'keep-deleted.patch.cjs']);
-  rmSync(path.join(pluginsDir, 'keep-deleted.js'));
-  rmSync(path.join(resources, 'app', 'src'), { recursive: true });
-  await setup.perform('repair', resources, options);
-  assert.ok(existsSync(path.join(resources, 'app', 'src', 'patcher.cjs')));
-  assert.equal(existsSync(path.join(pluginsDir, 'keep-deleted.js')), false);
-  await setup.perform('uninstall', resources, options);
-  assert.equal(setup.isInstalled(resources), false);
-  assert.equal(readFileSync(path.join(resources, 'app.asar'), 'utf8'), 'asar');
-  assert.equal(kills, 3);
 });

@@ -1,4 +1,4 @@
-const {execFileSync} = require('node:child_process');
+const {execFileSync, spawn} = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -14,6 +14,7 @@ const isInstalled = (resources) => fs.existsSync(path.join(resources, '_app.asar
 function killFluxer() {
 	execFileSync('powershell', ['-NoProfile', '-Command', "Get-Process | Where-Object { $_.Path -like ($env:VENXER_ROOT + '\\*') } | Stop-Process -Force"], {
 		env: {...process.env, VENXER_ROOT: fluxerRoot},
+		windowsHide: true,
 	});
 }
 
@@ -52,29 +53,49 @@ async function perform(command, resources, {kill = killFluxer, assets = {src: pa
 	seedPlugins(pluginsDir, assets.plugins);
 }
 
-async function main() {
-	const readline = require('node:readline/promises');
-	const rl = readline.createInterface({input: process.stdin, output: process.stdout});
+const say = (text) => process.stdout.write(`${text}\n`);
+
+// Runs one action without any prompt and reports progress on stdout. The window launches this.
+async function cli(command, resources) {
 	const assets = sea.isSea() ? extractAssets() : undefined;
 	try {
-		let resources = defaultResources;
-		if (!fs.existsSync(resources)) {
-			resources = (await rl.question('Fluxer was not found. Path to its "resources" folder: ')).trim().replace(/^"|"$/g, '');
-		}
-		console.log(`\nVenxer installer\nFluxer: ${resources}\nStatus: ${isInstalled(resources) ? 'installed' : 'not installed'}\n`);
-		console.log('1) Install\n2) Repair (after a Fluxer update)\n3) Uninstall\n');
-		const command = {1: 'install', 2: 'repair', 3: 'uninstall'}[(await rl.question('Choose 1, 2 or 3: ')).trim()];
-		if (!command) return console.log('Nothing done.');
-		console.log('Closing Fluxer...');
+		if (!['install', 'repair', 'uninstall'].includes(command)) throw new Error(`unknown command "${command}"`);
+		if (!resources || !fs.existsSync(resources)) throw new Error('Fluxer resources folder not found');
+		say('Closing Fluxer...');
 		await perform(command, resources, {assets, pluginsDir: path.join(process.env.APPDATA, 'venxer', 'plugins')});
-		console.log(`Done. ${command === 'uninstall' ? 'Fluxer is back to normal.' : 'Start Fluxer, Venxer is in Settings.'}`);
+		say(command === 'uninstall' ? 'Fluxer is back to normal.' : 'Venxer installed.');
 	} catch (error) {
-		console.error(`Failed: ${error.message}`);
+		process.stderr.write(`Failed: ${error.message}\n`);
+		process.exitCode = 1;
 	} finally {
 		if (assets) fs.rmSync(assets.dir, {recursive: true, force: true});
-		await rl.question('\nPress Enter to close.');
-		rl.close();
 	}
+}
+
+// Opens the installer window (a PowerShell WinForms script) and waits until it is closed.
+function openWindow() {
+	const script = sea.isSea() ? sea.getAsset('ui/installer.ps1', 'utf8') : fs.readFileSync(path.join(__dirname, 'ui', 'installer.ps1'), 'utf8');
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'venxer-ui-'));
+	const file = path.join(dir, 'installer.ps1');
+	fs.writeFileSync(file, script);
+	const prefix = sea.isSea() ? '' : `"${__filename}"`;
+	const child = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-File', file, '-Exe', process.execPath, '-Prefix', prefix, '-Resources', defaultResources], {
+		windowsHide: true,
+		stdio: ['ignore', 'ignore', 'pipe'],
+	});
+	let errors = '';
+	child.stderr.on('data', (chunk) => (errors += chunk));
+	child.on('error', (error) => (errors += error.message));
+	child.on('close', () => {
+		fs.rmSync(dir, {recursive: true, force: true});
+		if (errors.trim()) fs.writeFileSync(path.join(os.tmpdir(), 'venxer-setup-error.log'), errors);
+	});
+}
+
+function main() {
+	const at = process.argv.indexOf('--cli');
+	if (at === -1) return openWindow();
+	return cli(process.argv[at + 1], process.argv[at + 2]);
 }
 
 module.exports = {isInstalled, perform};
