@@ -397,8 +397,12 @@ test('settings page lists every plugin with a working checkbox and uses the app 
   const [tab] = globalThis.venxer.settingsTabs();
   assert.deepEqual({ type: tab.type, category: tab.category, label: tab.label }, { type: 'venxer', category: 'app_settings', label: 'Venxer' });
   assert.equal(globalThis.venxer.settingsTabs()[0], tab);
-  assert.equal(tab.icon({ className: 'x' }).type, 'svg');
+  const icon = tab.icon({ className: 'x' });
+  assert.equal(icon.type, 'svg');
+  assert.match(icon.children.find((child) => child.type === 'image').props.href, /^data:image\/png;base64,/);
   const tree = globalThis.venxer.settingsPages.venxer();
+  const banner = tree.children.find((child) => child?.type === 'img');
+  assert.match(banner.props.src, /^data:image\/png;base64,/);
   const inputs = [];
   const walk = (node) => {
     if (node?.type === 'input') inputs.push(node);

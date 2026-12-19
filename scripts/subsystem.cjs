@@ -27,4 +27,4 @@ function setSubsystem(file, subsystem = WINDOWS) {
 	}
 }
 
-module.exports = {setSubsystem, CONSOLE, WINDOWS};
+module.exports = { setSubsystem, CONSOLE, WINDOWS };

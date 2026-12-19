@@ -16,6 +16,8 @@ for (const name of fs.readdirSync(path.join(root, 'src'))) {
 	if (name.endsWith('.js') || name.endsWith('.cjs')) assets[`src/${name}`] = path.join(root, 'src', name);
 }
 for (const name of ['keep-deleted.js', 'keep-deleted.patch.cjs']) assets[`plugins/${name}`] = path.join(root, 'examples', name);
+assets['ui/logo.png'] = path.join(root, 'setup', 'logo.png');
+assets['ui/venxer.ico'] = path.join(root, 'setup', 'venxer.ico');
 
 fs.mkdirSync(out, { recursive: true });
 try {

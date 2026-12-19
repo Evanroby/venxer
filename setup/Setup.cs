@@ -254,10 +254,11 @@ namespace Venxer
 		public static readonly Color Field = Color.FromArgb(15, 16, 19);
 		public static readonly Color Text = Color.FromArgb(242, 243, 245);
 		public static readonly Color Dim = Color.FromArgb(148, 155, 168);
-		public static readonly Color Accent = Color.FromArgb(108, 99, 255);
-		public static readonly Color AccentHover = Color.FromArgb(129, 121, 255);
-		public static readonly Color AccentPressed = Color.FromArgb(88, 80, 226);
+		public static readonly Color Accent = Color.FromArgb(255, 77, 133);
+		public static readonly Color AccentHover = Color.FromArgb(255, 112, 160);
+		public static readonly Color AccentPressed = Color.FromArgb(222, 58, 112);
 		public static readonly Color Success = Color.FromArgb(67, 181, 129);
+		public static readonly Color Lightning = Color.FromArgb(255, 205, 60);
 		public static readonly Color Warning = Color.FromArgb(240, 178, 50);
 		public static readonly Color Danger = Color.FromArgb(237, 85, 88);
 
@@ -509,7 +510,7 @@ namespace Venxer
 				int chunk = (int)(Width * 0.34F);
 				int x = (int)(offset * (Width + chunk)) - chunk;
 				g.SetClip(path);
-				using (LinearGradientBrush brush = new LinearGradientBrush(new Rectangle(x, 0, chunk, Height), Theme.Accent, Theme.AccentHover, LinearGradientMode.Horizontal))
+				using (LinearGradientBrush brush = new LinearGradientBrush(new Rectangle(x, 0, chunk, Height), Theme.Accent, Theme.Lightning, LinearGradientMode.Horizontal))
 				{
 					g.FillRectangle(brush, x, 0, chunk, Height);
 				}
@@ -518,49 +519,63 @@ namespace Venxer
 		}
 	}
 
+	// The Venxer logo and app icon are embedded in the exe (ui/logo.png and ui/venxer.ico).
+	static class Branding
+	{
+		static Bitmap logo;
+		static Icon icon;
+
+		static byte[] Read(string name)
+		{
+			using (Stream input = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
+			{
+				if (input == null) return null;
+				MemoryStream copy = new MemoryStream();
+				input.CopyTo(copy);
+				return copy.ToArray();
+			}
+		}
+
+		public static Bitmap Logo
+		{
+			get
+			{
+				if (logo == null)
+				{
+					byte[] bytes = Read("ui/logo.png");
+					// The stream has to stay open for the life of the bitmap.
+					if (bytes != null) logo = new Bitmap(new MemoryStream(bytes));
+				}
+				return logo;
+			}
+		}
+
+		public static Icon AppIcon
+		{
+			get
+			{
+				if (icon == null)
+				{
+					byte[] bytes = Read("ui/venxer.ico");
+					if (bytes != null) icon = new Icon(new MemoryStream(bytes));
+				}
+				return icon;
+			}
+		}
+	}
+
 	sealed class LogoMark : Surface
 	{
-		public static void Draw(Graphics g, Rectangle bounds)
-		{
-			g.SmoothingMode = SmoothingMode.AntiAlias;
-			using (GraphicsPath path = Theme.Round(bounds, bounds.Width / 4))
-			using (LinearGradientBrush brush = new LinearGradientBrush(bounds, Color.FromArgb(150, 118, 255), Color.FromArgb(84, 118, 255), 45F))
-			{
-				g.FillPath(brush, path);
-			}
-			float w = bounds.Width;
-			float h = bounds.Height;
-			using (Pen pen = new Pen(Color.White, w * 0.11F))
-			{
-				pen.StartCap = LineCap.Round;
-				pen.EndCap = LineCap.Round;
-				pen.LineJoin = LineJoin.Round;
-				g.DrawLines(pen, new PointF[]
-				{
-					new PointF(bounds.X + w * 0.30F, bounds.Y + h * 0.32F),
-					new PointF(bounds.X + w * 0.50F, bounds.Y + h * 0.70F),
-					new PointF(bounds.X + w * 0.70F, bounds.Y + h * 0.32F)
-				});
-			}
-		}
-
-		public static Icon CreateIcon()
-		{
-			using (Bitmap bitmap = new Bitmap(64, 64))
-			{
-				using (Graphics g = Graphics.FromImage(bitmap))
-				{
-					g.Clear(Color.Transparent);
-					Draw(g, new Rectangle(2, 2, 59, 59));
-				}
-				return Icon.FromHandle(bitmap.GetHicon());
-			}
-		}
-
 		protected override void OnPaint(PaintEventArgs e)
 		{
-			e.Graphics.Clear(Behind);
-			Draw(e.Graphics, new Rectangle(0, 0, Width - 1, Height - 1));
+			Graphics g = e.Graphics;
+			g.Clear(Behind);
+			Bitmap image = Branding.Logo;
+			if (image == null) return;
+			g.SmoothingMode = SmoothingMode.AntiAlias;
+			g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+			g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+			g.DrawImage(image, new Rectangle(0, 0, Width, Height));
 		}
 	}
 
@@ -603,23 +618,23 @@ namespace Venxer
 			FormBorderStyle = FormBorderStyle.FixedDialog;
 			MaximizeBox = false;
 			MinimizeBox = true;
-			try { Icon = LogoMark.CreateIcon(); }
+			try { Icon = Branding.AppIcon; }
 			catch (Exception) { }
 
 			LogoMark logo = new LogoMark();
-			logo.SetBounds(28, 26, 48, 48);
+			logo.SetBounds(24, 14, 64, 64);
 			Label title = new Label();
 			title.Text = "Venxer";
 			title.Font = Theme.Title;
 			title.ForeColor = Theme.Text;
 			title.AutoSize = true;
-			title.Location = new Point(88, 20);
+			title.Location = new Point(96, 20);
 			Label subtitle = new Label();
 			subtitle.Text = "Plugins and patches for the Fluxer desktop app";
 			subtitle.Font = Theme.Small;
 			subtitle.ForeColor = Theme.Dim;
 			subtitle.AutoSize = true;
-			subtitle.Location = new Point(90, 56);
+			subtitle.Location = new Point(98, 56);
 
 			card.BackColor = Theme.Card;
 			card.SetBounds(28, 96, 464, 92);
